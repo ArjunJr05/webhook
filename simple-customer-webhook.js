@@ -397,8 +397,19 @@ app.get('/api/customer/:email', async (req, res) => {
   }
 });
 
-// Main Webhook Endpoint
-app.post('/webhook', async (req, res) => {
+// Main Webhook Endpoint (with typo handling)
+app.post('/webhook', handleWebhook);
+app.post('/webook', handleWebhook);  // Handle common typo
+app.get('/webook', (req, res) => {
+  res.json({
+    message: '⚠️ This is a GET request to /webook',
+    note: 'Webhook should be POST request',
+    correct_endpoint: '/webhook',
+    status: 'Use POST method'
+  });
+});
+
+async function handleWebhook(req, res) {
   try {
     console.log('\n📥 ===== CUSTOMER DATA WEBHOOK =====');
     console.log('Timestamp:', new Date().toISOString());
@@ -454,7 +465,7 @@ app.post('/webhook', async (req, res) => {
       ]
     });
   }
-});
+}
 
 // Root endpoint
 app.get('/', (req, res) => {
@@ -479,6 +490,27 @@ app.get('/health', (req, res) => {
     timestamp: new Date().toISOString(),
     service: 'SalesIQ Customer Webhook',
     version: '1.0.0'
+  });
+});
+
+// Catch-all for debugging webhook issues
+app.all('*', (req, res) => {
+  console.log(`🔍 Unhandled request: ${req.method} ${req.path}`);
+  console.log('Headers:', req.headers);
+  console.log('Body:', req.body);
+  
+  res.status(404).json({
+    error: 'Endpoint not found',
+    method: req.method,
+    path: req.path,
+    message: 'Check your webhook URL configuration',
+    available_endpoints: {
+      'POST /webhook': 'Main webhook endpoint',
+      'POST /webook': 'Webhook with typo support',
+      'GET /': 'Server info',
+      'GET /health': 'Health check',
+      'GET /api/customer/:email': 'Customer API'
+    }
   });
 });
 
